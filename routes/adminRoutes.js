@@ -13,8 +13,12 @@ const { logActivity } = require("../utils/activityLogger");
 GET All Users (Admin Only)
 ===============================
 */
-router.get("/users", protect, requireAdmin, async (req, res) => {
+router.get("/users", protect, async (req, res) => {
   try {
+    if(req.user.role !=="admin"){
+       return res.status(403).json({message: " Access denied"});
+    }
+
     const users = await User.find().select("-password");
     res.json(users);
   } catch (error) {
@@ -27,7 +31,7 @@ router.get("/users", protect, requireAdmin, async (req, res) => {
 DELETE User
 ===============================
 */
-router.delete("/users/:id", protect, requireAdmin, async (req, res) => {
+router.delete("/users/:id", protect, async (req, res) => {
   try {
     await User.findByIdAndDelete(req.params.id);
 
@@ -42,7 +46,7 @@ router.delete("/users/:id", protect, requireAdmin, async (req, res) => {
 Update Role
 ===============================
 */
-router.put("/users/:id/role", protect, requireAdmin, async (req, res) => {
+router.put("/users/:id/role", protect, async (req, res) => {
   try {
     const user = await User.findById(req.params.id);
     user.role = req.body.role;
@@ -59,7 +63,7 @@ router.put("/users/:id/role", protect, requireAdmin, async (req, res) => {
 Block / Unblock User
 ===============================
 */
-router.put("/users/:id/toggle-block", protect, requireAdmin, async (req, res) => {
+router.put("/users/:id/toggle-block", protect, async (req, res) => {
   try {
     const user = await User.findById(req.params.id);
 
@@ -79,7 +83,7 @@ GET Dashboard Stats (Admin)
 GET /api/admin/dashboard-stats
 ===============================
 */
-router.get("/dashboard-stats", protect, requireAdmin, async (req, res) => {
+router.get("/dashboard-stats", protect, async (req, res) => {
   try {
     const [
       totalUsers,
@@ -163,7 +167,7 @@ GET Activity Logs (Admin)
 GET /api/admin/activity-logs?limit=10
 ===============================
 */
-router.get("/activity-logs", protect, requireAdmin, async (req, res) => {
+router.get("/activity-logs", protect, async (req, res) => {
   try {
     const limit = Math.min(parseInt(req.query.limit || "10", 10), 5000);
     const logs = await ActivityLog.find().sort({ createdAt: -1 }).limit(limit);
@@ -179,7 +183,7 @@ GET Pickup Requests (Admin)
 GET /api/admin/pickup-requests?q=&status=&sort=newest
 ===============================
 */
-router.get("/pickup-requests", protect, requireAdmin, async (req, res) => {
+router.get("/pickup-requests", protect, async (req, res) => {
   try {
     const { q = "", status = "all", sort = "newest" } = req.query;
 
@@ -222,7 +226,7 @@ PUT Edit User Details (Admin)
 PUT /api/admin/users/:id/edit
 ===============================
 */
-router.put("/users/:id/edit", protect, requireAdmin, async (req, res) => {
+router.put("/users/:id/edit", protect, async (req, res) => {
   try {
     const { name, email, phone } = req.body || {};
 
@@ -255,7 +259,7 @@ PUT Suspend User (Admin) - toggles suspend/unsuspend
 PUT /api/admin/users/:id/suspend
 ===============================
 */
-router.put("/users/:id/suspend", protect, requireAdmin, async (req, res) => {
+router.put("/users/:id/suspend", protect, async (req, res) => {
   try {
     const user = await User.findById(req.params.id).select("-password");
     if (!user) return res.status(404).json({ message: "User not found" });
@@ -284,7 +288,7 @@ PUT Block User (Admin) - toggles block/unblock
 PUT /api/admin/users/:id/block
 ===============================
 */
-router.put("/users/:id/block", protect, requireAdmin, async (req, res) => {
+router.put("/users/:id/block", protect, async (req, res) => {
   try {
     const user = await User.findById(req.params.id).select("-password");
     if (!user) return res.status(404).json({ message: "User not found" });
@@ -314,7 +318,7 @@ DELETE Opportunity (Admin Only)
 DELETE /api/admin/opportunities/:id
 ===============================
 */
-router.delete("/opportunities/:id", protect, requireAdmin, async (req, res) => {
+router.delete("/opportunities/:id", protect, async (req, res) => {
   try {
     const opportunity = await Opportunity.findById(req.params.id);
 
